@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChallengeBubble 🎨</title>
+<style>
+    body {
+        font-family: 'Comic Sans MS', cursive, sans-serif;
+        margin: 0;
+        background-color: #ffb6c1;
+        color: #333;
+    }
+    header {
+        background-color: #ff69b4;
+        color: white;
+        padding: 1rem;
+        text-align: center;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    main {
+        max-width: 800px;
+        margin: auto;
+        padding: 1rem;
+    }
+    .challenge {
+        background: white;
+        padding: 1rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        text-align: center;
+    }
+    input[type="text"], input[type="file"] {
+        padding: 0.5rem;
+        width: 80%;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        margin-bottom: 0.5rem;
+    }
+    button {
+        background: #ff69b4;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+        margin: 0.2rem;
+        font-weight: bold;
+    }
+    button:hover {
+        background: #ff85c1;
+    }
+    .gallery {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1rem;
+    }
+    .entry {
+        background: white;
+        border-radius: 12px;
+        padding: 0.5rem;
+        text-align: center;
+        width: 150px;
+        box-shadow: 0 3px 5px rgba(0,0,0,0.1);
+    }
+    .entry img {
+        max-width: 100%;
+        border-radius: 8px;
+        margin-bottom: 0.3rem;
+    }
+    .winner {
+        border: 3px solid gold;
+        box-shadow: 0 0 10px gold;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>ChallengeBubble 🎨</h1>
+    <p>Fun creative challenges made for everyone. Submit your ideas and vote for the winner!</p>
+</header>
+
+<main>
+    <section class="challenge">
+        <h2>This Week’s Challenge</h2>
+        <p><strong>Theme:</strong> Create a piece of art using circles!</p>
+    </section>
+
+    <section class="submission">
+        <h2>Submit Your Entry</h2>
+        <input type="text" id="name" placeholder="Your Name"><br>
+        <input type="file" id="fileInput" accept="image/*"><br>
+        <button onclick="submitEntry()">Submit</button>
+    </section>
+
+    <section>
+        <h2>Gallery & Voting</h2>
+        <input type="text" id="voterName" placeholder="Enter your name to vote"><br><br>
+        <div class="gallery" id="gallery"></div>
+    </section>
+</main>
+
+<script>
+// Starter images (make sure these exist in an 'images' folder)
+let defaultEntries = [
+    {name: "Starter Art 1", url: "images/fun1.png", votes: 0},
+    {name: "Starter Art 2", url: "images/fun2.png", votes: 0}
+];
+
+// Load existing entries from localStorage or use defaults
+let entries = JSON.parse(localStorage.getItem('entries')) || [];
+if(entries.length === 0) {
+    entries = defaultEntries;
+    localStorage.setItem('entries', JSON.stringify(entries));
+}
+
+// Track who voted for whom
+let votesByUser = JSON.parse(localStorage.getItem('votesByUser')) || {};
+
+function renderGallery() {
+    const gallery = document.getElementById('gallery');
+    gallery.innerHTML = '';
+
+    // Find highest votes to highlight winner
+    let maxVotes = Math.max(...entries.map(e => e.votes));
+
+    entries.forEach((entry, index) => {
+        const div = document.createElement('div');
+        div.className = 'entry';
+        if(entry.votes === maxVotes && maxVotes > 0) div.classList.add('winner');
+        div.innerHTML = `
+            <p><strong>${entry.name}</strong></p>
+            <img src="${entry.url}" alt="Entry">
+            <p>Votes: <span id="votes-${index}">${entry.votes}</span></p>
+            <button onclick="vote(${index})">Vote</button>
+        `;
+        gallery.appendChild(div);
+    });
+}
+
+function submitEntry() {
+    const name = document.getElementById('name').value.trim();
+    const fileInput = document.getElementById('fileInput');
+    if(name && fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            entries.push({name, url: e.target.result, votes: 0});
+            localStorage.setItem('entries', JSON.stringify(entries));
+            renderGallery();
+            document.getElementById('name').value = '';
+            fileInput.value = '';
+        };
+        reader.readAsDataURL(file);
+    } else {
+        alert('Please enter your name and select an image!');
+    }
+}
+
+function vote(index) {
+    const voterName = document.getElementById('voterName').value.trim();
+    if(!voterName) {
+        alert('Please enter your name before voting!');
+        return;
+    }
+
+    const entryName = entries[index].name;
+
+    if(voterName === entryName) {
+        alert("You can't vote for your own entry!");
+        return;
+    }
+
+    if(!votesByUser[voterName]) votesByUser[voterName] = [];
+
+    if(votesByUser[voterName].includes(entryName)) {
+        alert("You have already voted for this user!");
+        return;
+    }
+
+    // vote is allowed
+    entries[index].votes += 1;
+    votesByUser[voterName].push(entryName);
+
+    localStorage.setItem('entries', JSON.stringify(entries));
+    localStorage.setItem('votesByUser', JSON.stringify(votesByUser));
+    renderGallery();
+}
+
+// Load gallery on page load
+renderGallery();
+</script>
+
+</body>
+</html>
